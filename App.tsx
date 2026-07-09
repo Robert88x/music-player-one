@@ -316,7 +316,17 @@ function MainScreen() {
                   colors={active ? theme.rowActiveGradient : theme.rowInactiveGradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
-                  style={styles.rowGradient}
+                  style={[
+                    styles.rowGradient,
+                    active && {
+                      borderColor: theme.accent2,
+                      borderWidth: 1.5,
+                      shadowColor: theme.accent2,
+                      shadowOffset: { width: 0, height: 0 },
+                      shadowOpacity: 0.35,
+                      shadowRadius: 10,
+                    }
+                  ]}
                 >
                   <Pressable
                     onPress={() => player.playTrack(item)}
@@ -361,7 +371,7 @@ function MainScreen() {
 
       {player.currentTrack ? (
         <View style={[styles.miniWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-          <BlurView intensity={55} tint={isDark ? 'dark' : 'light'} style={styles.miniBlur}>
+          <BlurView intensity={85} tint={isDark ? 'dark' : 'light'} style={styles.miniBlur}>
             <View style={styles.miniRow}>
               <Pressable
                 onPress={() => setFullPlayerVisible(true)}
@@ -435,6 +445,13 @@ function MainScreen() {
             <Text style={styles.fullTitle}>{player.currentTrack?.title}</Text>
             <Text style={styles.fullArtist}>{player.currentTrack?.artist}</Text>
 
+            {player.playbackError ? (
+              <View style={styles.modalErrorBox}>
+                <Ionicons name="warning-outline" size={16} color={theme.warnText} />
+                <Text style={styles.modalErrorText}>{player.playbackError}</Text>
+              </View>
+            ) : null}
+
             <View style={styles.seekSection}>
               <View
                 style={styles.seekBarBg}
@@ -458,6 +475,17 @@ function MainScreen() {
             </View>
 
             <View style={styles.controls}>
+              <Pressable
+                onPress={() => player.setIsShuffle(!player.isShuffle)}
+                style={styles.ctrlBtnSecondary}
+              >
+                <Ionicons
+                  name={player.isShuffle ? "shuffle" : "shuffle-outline"}
+                  size={24}
+                  color={player.isShuffle ? theme.accent2 : theme.textMuted}
+                />
+              </Pressable>
+
               <Pressable onPress={() => player.skipPrev()} style={styles.ctrlBtn}>
                 <Ionicons name="play-skip-back" size={32} color={theme.text} />
               </Pressable>
@@ -473,6 +501,30 @@ function MainScreen() {
               </Pressable>
               <Pressable onPress={() => player.skipNext()} style={styles.ctrlBtn}>
                 <Ionicons name="play-skip-forward" size={32} color={theme.text} />
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  player.setRepeatMode((prev) => {
+                    if (prev === 'off') return 'all';
+                    if (prev === 'all') return 'one';
+                    return 'off';
+                  });
+                }}
+                style={styles.ctrlBtnSecondary}
+              >
+                {player.repeatMode === 'one' ? (
+                  <View style={styles.repeatBadgeContainer}>
+                    <Ionicons name="repeat" size={24} color={theme.accent2} />
+                    <View style={styles.repeatOneBadge}>
+                      <Text style={styles.repeatOneText}>1</Text>
+                    </View>
+                  </View>
+                ) : player.repeatMode === 'all' ? (
+                  <Ionicons name="repeat" size={24} color={theme.accent2} />
+                ) : (
+                  <Ionicons name="repeat-outline" size={24} color={theme.textMuted} />
+                )}
               </Pressable>
             </View>
           </SafeAreaView>
@@ -508,6 +560,13 @@ function createStyles(theme: AppTheme) {
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
+      ...Platform.select({
+        web: {
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+        },
+        default: {},
+      }),
     },
     appearanceLabel: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     appearanceText: { color: theme.text, fontSize: 16, fontWeight: '600' },
@@ -610,6 +669,13 @@ function createStyles(theme: AppTheme) {
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
+      ...Platform.select({
+        web: {
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+        },
+        default: {},
+      }),
     },
     filterChipActive: {
       backgroundColor: theme.accent2,
@@ -650,6 +716,13 @@ function createStyles(theme: AppTheme) {
       borderRadius: 16,
       borderWidth: 1,
       borderColor: theme.border,
+      ...Platform.select({
+        web: {
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+        },
+        default: {},
+      }),
     },
     rowPlayHit: {
       flex: 1,
@@ -780,6 +853,52 @@ function createStyles(theme: AppTheme) {
       backgroundColor: theme.accent2,
       alignItems: 'center',
       justifyContent: 'center',
+    },
+    ctrlBtnSecondary: {
+      padding: 12,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    repeatBadgeContainer: {
+      position: 'relative',
+    },
+    repeatOneBadge: {
+      position: 'absolute',
+      right: -6,
+      top: -6,
+      backgroundColor: theme.accent2,
+      borderRadius: 6,
+      width: 13,
+      height: 13,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderWidth: 1.5,
+      borderColor: theme.bg,
+    },
+    repeatOneText: {
+      color: theme.primaryBtnLabel,
+      fontSize: 8,
+      fontWeight: 'bold',
+      marginTop: -2,
+    },
+    modalErrorBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginHorizontal: 16,
+      marginTop: -16,
+      marginBottom: 20,
+      padding: 12,
+      borderRadius: 12,
+      backgroundColor: theme.warnBg,
+      borderWidth: 1,
+      borderColor: theme.warnBorder,
+      alignSelf: 'center',
+    },
+    modalErrorText: {
+      color: theme.warnText,
+      fontSize: 13,
+      fontWeight: '500',
     },
   });
 }
